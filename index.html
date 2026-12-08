@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎀 二月約會大作戰 ♡ Kawaii Meetup 🍓</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Hachi+Maru+Pop&family=Kiwi+Maru:wght@400;500&family=Mochiy+Pop+One&family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 🌸 背景漂浮櫻花與愛心層 -->
+  <div id="floating-bg" aria-hidden="true"></div>
+
+  <!-- ✨ 滑鼠愛心星星軌跡層 -->
+  <div id="cursor-sparkle-layer" aria-hidden="true"></div>
+
+  <!-- 🎀 頂部快速功能列 -->
+  <nav class="top-ribbon-bar" aria-label="快速設定列">
+    <div class="top-ribbon-inner">
+      <div class="sync-status-pill" id="sync-status-pill" title="同步狀態">
+        <span class="status-dot"></span>
+        <span id="sync-status-text">💌 連結分享模式</span>
+      </div>
+      <div class="top-quick-actions">
+        <button class="mini-pill-btn" id="btn-toggle-stickers" title="顯示或隱藏網站上的貼紙與留言">
+          👁️ <span id="label-toggle-stickers">貼紙顯示中</span>
+        </button>
+        <button class="mini-pill-btn" id="btn-toggle-lock" title="鎖定貼紙避免選日期時誤觸拖曳">
+          🔓 <span id="label-toggle-lock">可拖曳</span>
+        </button>
+        <button class="mini-pill-btn" id="btn-toggle-sparkles" title="開關滑鼠愛心特效">
+          ✨ <span>愛心特效</span>
+        </button>
+        <button class="mini-pill-btn" id="btn-toggle-sound" title="開關可愛音效">
+          🔊 <span id="label-toggle-sound">音效開</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 🎨 全站可貼貼紙畫布包裝層（貼紙相對於整個頁面定位） -->
+  <div id="page-canvas" class="page-canvas">
+
+    <!-- 🎀 全站貼紙與可愛字體圖層 -->
+    <div id="deco-layer" class="deco-layer" aria-label="全站可愛貼紙與留言圖層"></div>
+
+    <!-- ✨ 貼上模式透明點擊層 -->
+    <div id="placement-overlay" class="placement-overlay hidden" role="dialog" aria-label="選擇貼上位置">
+      <div class="placement-banner">
+        <span id="placement-banner-text">✨ 點擊網站任何地方把貼紙貼上去唷！</span>
+        <button class="kawaii-btn btn-mini btn-cancel-place" id="btn-cancel-placement">取消 ✕</button>
+      </div>
+      <div id="placement-ghost" class="placement-ghost"></div>
+    </div>
+
+    <main class="main-container">
+      <!-- 🍓 超可愛夢幻標題區 -->
+      <header class="hero-card kawaii-card">
+        <div class="lace-top" aria-hidden="true"></div>
+        <div class="hero-badges">
+          <span class="badge-pill badge-pink">🍓 FEBRUARY PARTY</span>
+          <span class="badge-pill badge-yellow">✨ 大家都變 XX醬 ✨</span>
+          <span class="badge-pill badge-lavender">🎀 全站自由貼貼紙</span>
+        </div>
+        <h1 class="hero-title" id="site-title">
+          <span class="bounce-emoji">🎀</span>
+          <span class="title-gradient">二月約會大作戰</span>
+          <span class="bounce-emoji delay">🍓</span>
+        </h1>
+        <p class="hero-subtitle" id="site-subtitle">
+          快來選 2 月哪幾天見面吧！還可以在網站到處貼貼紙跟留可愛小紙條唷 ♡
+        </p>
+        <div class="hero-deco-bar" aria-hidden="true">
+          <span>♡</span><span>✧</span><span>🍰</span><span>✧</span><span>🐰</span><span>✧</span><span>🌸</span><span>✧</span><span>🧋</span><span>✧</span><span>♡</span>
+        </div>
+      </header>
+
+      <!-- 💖 Step 1: 輸入名字自動變成「XX醬」 -->
+      <section class="identity-card kawaii-card" aria-labelledby="identity-heading">
+        <div class="section-header">
+          <span class="step-tag">STEP 1</span>
+          <h2 id="identity-heading">輸入你的名字，立刻變身超可愛「XX醬」🎀</h2>
+        </div>
+
+        <!-- 尚未登入／切換名字表單 -->
+        <div class="identity-form-wrap" id="identity-form-wrap">
+          <div class="name-input-row">
+            <div class="input-bubble-wrap">
+              <label for="name-input" class="sr-only">你的名字</label>
+              <input
+                type="text"
+                id="name-input"
+                class="kawaii-input"
+                maxlength="12"
+                placeholder="輸入名字（例如：小明、Amy、小花）..."
+                autocomplete="off"
+              />
+              <div class="chan-preview" id="chan-preview" aria-live="polite">
+                變身預覽：<strong id="chan-preview-name">？？醬</strong> ✨
+              </div>
+            </div>
+            <button id="btn-join" class="kawaii-btn btn-primary btn-join">
+              💖 變身登入！
+            </button>
+          </div>
+
+          <div class="customize-row">
+            <div class="picker-group">
+              <span class="picker-label">選一隻代表圖示：</span>
+              <div class="avatar-picker" id="avatar-picker" role="radiogroup" aria-label="代表圖示"></div>
+            </div>
+            <div class="picker-group">
+              <span class="picker-label">選你的夢幻專屬色：</span>
+              <div class="color-picker" id="color-picker" role="radiogroup" aria-label="專屬顏色"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 已登入歡迎條 -->
+        <div class="current-user-banner hidden" id="current-user-banner">
+          <div class="current-user-info">
+            <span class="current-user-avatar" id="current-user-avatar">🐰</span>
+            <div>
+              <div class="current-user-label">現在正在幫這位小可愛選日期♡</div>
+              <div class="current-user-name" id="current-user-name">小明醬</div>
+            </div>
+          </div>
+          <div class="current-user-actions">
+            <button class="kawaii-btn btn-soft btn-sm" id="btn-switch-user">
+              🔄 換人填寫 / 改名字
+            </button>
+          </div>
+        </div>
+
+        <!-- 已加入的好友名單（全部都是 XX醬！） -->
+        <div class="friends-strip" id="friends-strip">
+          <div class="friends-strip-title">👯‍♀️ 已報到的小可愛們（點名字可以切換或高亮日期唷）：</div>
+          <div class="friends-list" id="friends-list">
+            <span class="empty-hint">還沒有寶貝報到～快當第一個 XX醬 吧 ♡</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 🗓️ Step 2: 二月聚會日期投票月曆 -->
+      <section class="calendar-card kawaii-card" aria-labelledby="calendar-heading">
+        <div class="calendar-top-row">
+          <div class="section-header no-margin">
+            <span class="step-tag">STEP 2</span>
+            <h2 id="calendar-heading">點選 2 月你可以聚會的日子 🍓</h2>
+          </div>
+
+          <div class="year-switcher" aria-label="切換年份">
+            <button class="year-arrow" id="btn-prev-year" title="前一年">◀</button>
+            <span class="year-month-badge" id="calendar-year-label">2027年 2月</span>
+            <button class="year-arrow" id="btn-next-year" title="後一年">▶</button>
+          </div>
+        </div>
+
+        <div class="calendar-legend-row">
+          <div class="legend-items">
+            <span class="legend-chip legend-yes">💖 點一下：可以去！</span>
+            <span class="legend-chip legend-maybe">💭 點兩下：可能可以</span>
+            <span class="legend-chip legend-none">🧹 點三下：取消選擇</span>
+          </div>
+          <div class="calendar-quick-btns">
+            <button class="kawaii-btn btn-soft btn-mini" id="btn-select-weekends">🎀 全選週末</button>
+            <button class="kawaii-btn btn-outline btn-mini" id="btn-clear-mine">🧹 清除我的日期</button>
+          </div>
+        </div>
+
+        <!-- 星期標頭 -->
+        <div class="calendar-weekdays" aria-hidden="true">
+          <div class="weekday sun">日 🍓</div>
+          <div class="weekday">一</div>
+          <div class="weekday">二</div>
+          <div class="weekday">三</div>
+          <div class="weekday">四</div>
+          <div class="weekday">五</div>
+          <div class="weekday sat">六 🎀</div>
+        </div>
+
+        <!-- 日期格子（由 JS 動態產生 2 月所有日期） -->
+        <div class="calendar-grid" id="calendar-grid" role="grid" aria-label="2月聚會日期月曆"></div>
+      </section>
+
+      <!-- 👑 Step 3: 人氣最高聚會日排行榜 + 分享區 -->
+      <div class="bottom-two-col">
+        <section class="ranking-card kawaii-card" aria-labelledby="ranking-heading">
+          <div class="section-header">
+            <span class="step-tag">RANKING</span>
+            <h2 id="ranking-heading">👑 人氣最高聚會日排行榜</h2>
+          </div>
+          <div class="top-winner-banner" id="top-winner-banner">
+            ✨ 快選幾個 2 月的日期，看看哪一天呼聲最高吧！ ✨
+          </div>
+          <div class="ranking-list" id="ranking-list"></div>
+        </section>
+
+        <section class="share-card kawaii-card" aria-labelledby="share-heading">
+          <div class="section-header">
+            <span class="step-tag">SHARE</span>
+            <h2 id="share-heading">💌 傳給朋友一起填＆貼貼紙！</h2>
+          </div>
+          <p class="share-desc">
+            你選好的日期、所有 <strong>XX醬</strong> 的投票、以及全站貼好的可愛貼紙＆留言，都可以一鍵打包成專屬連結傳到 LINE 群組唷！
+          </p>
+          <div class="share-buttons">
+            <button class="kawaii-btn btn-primary btn-full" id="btn-copy-share-link">
+              💌 複製專屬分享連結（含投票＋貼紙！）
+            </button>
+            <div class="share-sub-buttons">
+              <button class="kawaii-btn btn-soft btn-sm" id="btn-open-deco-from-share">
+                🎀 去貼可愛貼紙＆留字
+              </button>
+              <button class="kawaii-btn btn-outline btn-sm" id="btn-cloud-settings">
+                ☁️ 即時同步設定
+              </button>
+            </div>
+          </div>
+          <div class="share-tip-box">
+            <strong>💡 小秘訣：</strong> 每個朋友打開你傳的連結後，填完自己的日期＋貼完貼紙，再按一次「複製專屬分享連結」傳回群組，大家就永遠同步囉！（也可以免費綁定 Firebase 開啟自動即時同步☁️）
+          </div>
+        </section>
+      </div>
+
+      <footer class="kawaii-footer">
+        <p>🍓 Made with 1000% 草莓牛奶＆少女心 ♡ 祝大家 2 月聚會玩得超開心 🎀</p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- 🎀 底部浮動「超可愛貼紙＆文字百寶箱」Dock -->
+  <aside class="deco-dock-wrapper" aria-label="貼紙與可愛文字工具箱">
+    <!-- 展開按鈕 -->
+    <button class="deco-dock-toggle" id="btn-toggle-dock" aria-expanded="false">
+      <span class="dock-toggle-icon">🎀</span>
+      <span class="dock-toggle-text">貼紙＆可愛字百寶箱</span>
+      <span class="dock-badge" id="deco-count-badge">4</span>
+    </button>
+
+    <!-- 展開面板 -->
+    <div class="deco-dock-panel hidden" id="deco-dock-panel">
+      <div class="dock-header">
+        <div class="dock-tabs" role="tablist">
+          <button class="dock-tab active" data-tab="stickers" role="tab" aria-selected="true">
+            🍓 可愛貼紙＆貼圖
+          </button>
+          <button class="dock-tab" data-tab="text" role="tab" aria-selected="false">
+            💌 可愛字體留言
+          </button>
+          <button class="dock-tab" data-tab="manage" role="tab" aria-selected="false">
+            ✨ 管理貼紙
+          </button>
+        </div>
+        <button class="dock-close-btn" id="btn-close-dock" title="收合貼紙盒">✕</button>
+      </div>
+
+      <!-- Tab 1: 貼紙區 -->
+      <div class="dock-body" id="dock-tab-stickers">
+        <div class="sticker-cat-pills" id="sticker-cat-pills">
+          <button class="cat-pill active" data-cat="all">✨ 全部</button>
+          <button class="cat-pill" data-cat="character">🐰 可愛角色</button>
+          <button class="cat-pill" data-cat="sweet">🍰 甜食點心</button>
+          <button class="cat-pill" data-cat="deco">🎀 夢幻飾品</button>
+          <button class="cat-pill" data-cat="stamp">💬 拍貼可愛字</button>
+        </div>
+        <p class="dock-hint">👆 點一下喜歡的貼紙，再點網站上「任何地方」就能貼上去唷！（貼完還可以拖曳、旋轉、放大縮小♡）</p>
+        <div class="sticker-grid" id="sticker-grid"></div>
+      </div>
+
+      <!-- Tab 2: 可愛字體文字貼紙區 -->
+      <div class="dock-body hidden" id="dock-tab-text">
+        <div class="text-maker-layout">
+          <div class="text-maker-controls">
+            <label class="maker-label" for="cute-note-input">寫下超可愛的話（想貼在哪都可以！）：</label>
+            <input
+              type="text"
+              id="cute-note-input"
+              class="kawaii-input input-sm"
+              maxlength="42"
+              placeholder="例如：好想吃草莓鬆餅！！🍓、2月不見不散♡"
+            />
+
+            <div class="maker-row">
+              <span class="maker-label">字體風格：</span>
+              <div class="chip-select-row" id="font-picker">
+                <button class="style-chip active font-mochiy" data-font="mochiy">泡泡圓體</button>
+                <button class="style-chip font-hachi" data-font="hachi">手寫萌體</button>
+                <button class="style-chip font-yusei" data-font="yusei">魔法少女</button>
+                <button class="style-chip font-kiwi" data-font="kiwi">棉花糖體</button>
+                <button class="style-chip font-dot" data-font="dot">復古點陣</button>
+              </div>
+            </div>
+
+            <div class="maker-row">
+              <span class="maker-label">紙條樣式：</span>
+              <div class="chip-select-row" id="note-style-picker">
+                <button class="style-chip active" data-style="lace-pink">🎀 蕾絲粉卡</button>
+                <button class="style-chip" data-style="cloud-bubble">☁️ 雲朵泡泡</button>
+                <button class="style-chip" data-style="rainbow-text">🌈 彩虹閃亮字</button>
+                <button class="style-chip" data-style="strawberry-memo">🍓 草莓便條</button>
+                <button class="style-chip" data-style="ribbon-tag">💖 緞帶標籤</button>
+                <button class="style-chip" data-style="purikura-neon">✨ 拍貼霓虹字</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-maker-preview-col">
+            <div class="maker-preview-stage">
+              <div id="cute-note-preview" class="deco-text-node style-lace-pink font-mochiy">
+                <span class="deco-text-content">好想跟大家2月見面♡</span>
+                <span class="deco-text-author">by 神秘醬</span>
+              </div>
+            </div>
+            <button class="kawaii-btn btn-primary btn-full" id="btn-place-cute-text">
+              ✨ 選位置貼到網站上！
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: 管理貼紙 -->
+      <div class="dock-body hidden" id="dock-tab-manage">
+        <div class="manage-box">
+          <p class="dock-hint">
+            目前網站上共有 <strong id="manage-deco-count">0</strong> 個可愛貼紙與文字留言 ♡<br />
+            小技巧：直接點擊畫面上的任何貼紙，就會彈出「旋轉 ↺↻、放大縮小 ＋－、移到最上層 ⬆、刪除 🗑」小選單唷！
+          </p>
+          <div class="manage-actions">
+            <button class="kawaii-btn btn-soft btn-sm" id="btn-restore-starters">
+              🍓 補回兔兔店長預設貼紙
+            </button>
+            <button class="kawaii-btn btn-outline btn-sm" id="btn-clear-all-decos">
+              🧹 清空全部貼紙與留言
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ☁️ 雲端即時同步設定 Modal -->
+  <div class="modal-backdrop hidden" id="cloud-modal" role="dialog" aria-modal="true" aria-labelledby="cloud-modal-title">
+    <div class="modal-card kawaii-card">
+      <div class="modal-header">
+        <h3 id="cloud-modal-title">☁️ 免費多人即時同步設定（選填）</h3>
+        <button class="dock-close-btn" id="btn-close-cloud-modal">✕</button>
+      </div>
+      <p class="modal-desc">
+        預設的「<strong>複製分享連結</strong>」已經可以免設定在 GitHub Pages 直接使用！<br />
+        如果你想讓朋友打開同一個固定網址就能自動即時看到彼此的新投票與貼紙，只要貼上免費的 <strong>Firebase Realtime Database URL</strong> 即可：
+      </p>
+      <label class="maker-label" for="firebase-url-input">Firebase Realtime Database 網址：</label>
+      <input
+        type="url"
+        id="firebase-url-input"
+        class="kawaii-input input-sm"
+        placeholder="https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app"
+      />
+      <div class="modal-actions">
+        <button class="kawaii-btn btn-primary btn-sm" id="btn-save-firebase">💖 儲存並連線</button>
+        <button class="kawaii-btn btn-outline btn-sm" id="btn-clear-firebase">切回分享連結模式</button>
+      </div>
+      <p class="modal-footnote">
+        💡 也可以直接把網址寫進專案的 <code>config.js</code> 裡面並推送到 GitHub，所有朋友打開網站就會自動連上！
+      </p>
+    </div>
+  </div>
+
+  <!-- 🍬 可愛提示 Toast -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- 🎉 可愛慶祝撒花粒子層 -->
+  <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
+
+  <script src="config.js"></script>
+  <script src="sound.js"></script>
+  <script src="stickers.js"></script>
+  <script src="sync.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
