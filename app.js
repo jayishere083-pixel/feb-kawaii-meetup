@@ -206,16 +206,16 @@
     };
   }
 
-  function persistState(pushCloud = true) {
+  function persistLocalOnly() {
     state.updatedAt = Date.now();
     window.KawaiiSync.saveLocalState(state);
-    if (pushCloud && window.KawaiiSync.getFirebaseUrl()) {
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(async () => {
-        const ok = await window.KawaiiSync.pushCloudState(state);
-        if (ok) updateSyncStatusUI('cloud-ok');
-      }, 260);
-    }
+  }
+
+  async function runCloudSync(fn) {
+    persistLocalOnly();
+    if (!window.KawaiiSync.getFirebaseUrl()) return;
+    const ok = await fn();
+    if (ok) updateSyncStatusUI('cloud-ok');
   }
 
   function updateSyncStatusUI(mode) {
@@ -225,24 +225,41 @@
     const fbUrl = window.KawaiiSync.getFirebaseUrl();
     if (fbUrl) {
       pill.classList.add('cloud-on');
-      txt.textContent = mode === 'cloud-ok' ? '☁️ 雲端即時同步中 ♡' : '☁️ 已連結雲端同步';
+      if (mode === 'cloud-reconnecting') {
+        txt.textContent = '☁️ 重新連線中...';
+      } else {
+        txt.textContent = mode === 'cloud-ok' ? '☁️ 多人即時同步中 ♡' : '☁️ 已連結雲端同步';
+      }
     } else {
       pill.classList.remove('cloud-on');
       txt.textContent = '💌 分享連結模式';
     }
   }
 
-  function startCloudPolling() {
+  function startCloudLiveSync() {
     if (cloudPollTimer) clearInterval(cloudPollTimer);
+    window.KawaiiSync.stopCloudSubscription();
     if (!window.KawaiiSync.getFirebaseUrl()) return;
-    cloudPollTimer = setInterval(async () => {
-      const remote = await window.KawaiiSync.fetchCloudState();
-      if (remote && Number(remote.updatedAt) > Number(state.updatedAt)) {
+
+    const applyRemote = (remote) => {
+      if (!remote) return;
+      if (Number(remote.updatedAt) >= Number(state.updatedAt)) {
         normalizeState(remote);
         window.KawaiiSync.saveLocalState(state);
         renderAll();
       }
-    }, 5000);
+    };
+
+    // 優先使用 Firebase 原生 SSE 即時串流（毫秒級同步）
+    window.KawaiiSync.subscribeCloud(applyRemote, (st) => updateSyncStatusUI(st));
+
+    // 備援定時同步（避免手機待機斷線後漏同步）
+    cloudPollTimer = setInterval(async () => {
+      const remote = await window.KawaiiSync.fetchCloudState();
+      if (remote && Number(remote.updatedAt) > Number(state.updatedAt)) {
+        applyRemote(remote);
+      }
+    }, 15000);
   }
 
   // === 🎀 渲染：頭像與顏色選擇器 ===
@@ -476,21 +493,25 @@
     const key = getDateKey(state.year, day);
     if (!state.votes[key]) state.votes[key] = {};
     const cur = state.votes[key][currentUser];
+    let nextStatus = null;
 
     if (!cur) {
+      nextStatus = 'yes';
       state.votes[key][currentUser] = 'yes';
       window.KawaiiSound.pop();
       if (event) burstConfetti(event.clientX, event.clientY, ['💖', '🍓', '✨', '🎀']);
     } else if (cur === 'yes') {
+      nextStatus = 'maybe';
       state.votes[key][currentUser] = 'maybe';
       window.KawaiiSound.softPop();
     } else {
+      nextStatus = null;
       delete state.votes[key][currentUser];
       if (Object.keys(state.votes[key]).length === 0) delete state.votes[key];
       window.KawaiiSound.delete();
     }
 
-    persistState(true);
+    runCloudSync(() => window.KawaiiSync.syncVote(key, currentUser, nextStatus));
     renderIdentityUI();
     renderCalendar();
   }
@@ -666,7 +687,7 @@
     cancelPlacementMode();
     window.KawaiiSound.sticker();
     burstConfetti(clientX, clientY, ['✨', '🎀', '💖', '🌸']);
-    persistState(true);
+    runCloudSync(() => window.KawaiiSync.syncDeco(newDeco));
     renderDecos();
     showToast('🎀 貼上去啦！可隨時拖曳移動、旋轉或調整大小唷 ♡');
   }
@@ -769,9 +790,12 @@
       selectedDecoId = null;
       window.KawaiiSound.delete();
       showToast('🧹 已移除這張貼紙囉！');
+      runCloudSync(() => window.KawaiiSync.deleteDeco(id));
+      renderDecos();
+      return;
     }
 
-    persistState(true);
+    runCloudSync(() => window.KawaiiSync.syncDeco(deco));
     renderDecos();
   }
 
@@ -816,7 +840,7 @@
         el.removeEventListener('pointerup', onUp);
         el.removeEventListener('pointercancel', onUp);
         if (moved) {
-          persistState(true);
+          runCloudSync(() => window.KawaiiSync.syncDeco(deco));
         }
       }
 
@@ -862,12 +886,17 @@
 
   // === 💌 複製專屬分享連結 ===
   async function copyShareLink() {
-    const encoded = await window.KawaiiSync.encodeStateToHash(state);
     const baseUrl = window.location.href.split('#')[0];
-    const shareUrl = `${baseUrl}#data=${encoded}`;
-    try {
-      window.history.replaceState(null, '', `#data=${encoded}`);
-    } catch (_) {}
+    const hasCloud = Boolean(window.KawaiiSync.getFirebaseUrl());
+    let shareUrl = baseUrl;
+
+    if (!hasCloud) {
+      const encoded = await window.KawaiiSync.encodeStateToHash(state);
+      shareUrl = `${baseUrl}#data=${encoded}`;
+      try {
+        window.history.replaceState(null, '', `#data=${encoded}`);
+      } catch (_) {}
+    }
 
     let copied = false;
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -892,8 +921,10 @@
     burstConfetti(window.innerWidth / 2, window.innerHeight / 2, ['💌', '💖', '🎀', '✨', '🍓']);
     showToast(
       copied
-        ? '💌 專屬分享連結已複製！快貼到群組給其他 XX醬 吧～'
-        : '💌 網址列已更新為最新分享連結，直接複製網址列即可！'
+        ? hasCloud
+          ? '☁️ 雲端即時同步網址已複製！直接貼給朋友就會自動同步囉 ♡'
+          : '💌 專屬分享連結已複製！快貼到群組給其他 XX醬 吧～'
+        : '💌 網址已準備好，直接複製瀏覽器網址列即可！'
     );
   }
 
@@ -935,7 +966,7 @@
       const rect = document.getElementById('btn-join').getBoundingClientRect();
       burstConfetti(rect.left + rect.width / 2, rect.top, ['💖', '🎀', '✨', selectedAvatar, '🍓']);
       showToast(`✨ 變身成功！歡迎「${chan}」加入二月約會大作戰！✨`);
-      persistState(true);
+      runCloudSync(() => window.KawaiiSync.syncParticipant(state.participants[chan]));
       renderIdentityUI();
       renderCalendar();
     }
@@ -960,14 +991,14 @@
     document.getElementById('btn-prev-year').addEventListener('click', () => {
       state.year = Math.max(2025, state.year - 1);
       window.KawaiiSound.softPop();
-      persistState(true);
+      runCloudSync(() => window.KawaiiSync.syncYear(state.year));
       renderIdentityUI();
       renderCalendar();
     });
     document.getElementById('btn-next-year').addEventListener('click', () => {
       state.year = Math.min(2035, state.year + 1);
       window.KawaiiSound.softPop();
-      persistState(true);
+      runCloudSync(() => window.KawaiiSync.syncYear(state.year));
       renderIdentityUI();
       renderCalendar();
     });
@@ -980,18 +1011,20 @@
         return;
       }
       const daysCount = getDaysInFeb(state.year);
+      const batch = [];
       for (let d = 1; d <= daysCount; d++) {
         const wd = new Date(state.year, 1, d).getDay();
         if (wd === 0 || wd === 6) {
           const key = getDateKey(state.year, d);
           if (!state.votes[key]) state.votes[key] = {};
           state.votes[key][currentUser] = 'yes';
+          batch.push([key, currentUser, 'yes']);
         }
       }
       window.KawaiiSound.sparkle();
       burstConfetti(e.clientX, e.clientY, ['🎀', '💖', '🍓', '✨']);
       showToast(`🎀 已幫「${currentUser}」一鍵勾選 2 月所有週末囉！`);
-      persistState(true);
+      runCloudSync(() => window.KawaiiSync.syncManyVotes(batch));
       renderIdentityUI();
       renderCalendar();
     });
@@ -1003,15 +1036,17 @@
         return;
       }
       const prefix = `${state.year}-02-`;
+      const batch = [];
       Object.keys(state.votes).forEach((dk) => {
         if (dk.startsWith(prefix) && state.votes[dk][currentUser]) {
           delete state.votes[dk][currentUser];
+          batch.push([dk, currentUser, null]);
           if (Object.keys(state.votes[dk]).length === 0) delete state.votes[dk];
         }
       });
       window.KawaiiSound.delete();
       showToast(`🧹 已清除「${currentUser}」在 ${state.year}年2月 的選擇！`);
-      persistState(true);
+      runCloudSync(() => window.KawaiiSync.syncManyVotes(batch));
       renderIdentityUI();
       renderCalendar();
     });
@@ -1141,11 +1176,18 @@
     // 管理貼紙按鈕
     document.getElementById('btn-restore-starters').addEventListener('click', () => {
       const existingIds = new Set(state.decos.map((d) => d.id));
+      const added = [];
       cloneStarterDecos().forEach((d) => {
-        if (!existingIds.has(d.id)) state.decos.push(d);
+        if (!existingIds.has(d.id)) {
+          state.decos.push(d);
+          added.push(d);
+        }
       });
       window.KawaiiSound.sparkle();
-      persistState(true);
+      runCloudSync(async () => {
+        for (const d of added) await window.KawaiiSync.syncDeco(d);
+        return true;
+      });
       renderDecos();
       showToast('🍓 兔兔店長的預設可愛貼紙回來囉！');
     });
@@ -1155,7 +1197,7 @@
       state.decos = [];
       selectedDecoId = null;
       window.KawaiiSound.delete();
-      persistState(true);
+      runCloudSync(() => window.KawaiiSync.replaceAllDecos([]));
       renderDecos();
       showToast('🧹 已清空網站上的所有貼紙與留言！');
     });
@@ -1221,12 +1263,13 @@
         await window.KawaiiSync.pushCloudState(state);
       }
       updateSyncStatusUI('cloud-ok');
-      startCloudPolling();
+      startCloudLiveSync();
       window.KawaiiSound.sparkle();
       showToast('☁️ 雲端即時同步設定成功！大家現在會自動同步囉 ♡');
     });
     document.getElementById('btn-clear-firebase').addEventListener('click', () => {
       window.KawaiiSync.setFirebaseUrl('');
+      window.KawaiiSync.stopCloudSubscription();
       if (cloudPollTimer) clearInterval(cloudPollTimer);
       cloudModal.classList.add('hidden');
       updateSyncStatusUI();
@@ -1263,9 +1306,12 @@
         loaded = true;
         updateSyncStatusUI('cloud-ok');
       } else {
-        updateSyncStatusUI();
+        // 全新雲端房間：自動播種預設年份與兔兔店長貼紙
+        const seeded = await window.KawaiiSync.pushCloudState(state);
+        if (seeded) updateSyncStatusUI('cloud-ok');
+        else updateSyncStatusUI();
       }
-      startCloudPolling();
+      startCloudLiveSync();
     } else {
       updateSyncStatusUI();
     }

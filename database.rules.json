@@ -1,0 +1,33 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "feb-kawaii-meetup-v1": {
+      ".read": true,
+      ".write": true,
+      "year": {
+        ".validate": "newData.isNumber() && newData.val() >= 2025 && newData.val() <= 2035"
+      },
+      "updatedAt": {
+        ".validate": "newData.isNumber()"
+      },
+      "participants": {
+        "$uid": {
+          ".validate": "newData.hasChildren(['name', 'avatar', 'color']) && newData.child('name').isString() && newData.child('name').val().length <= 24 && newData.child('avatar').isString() && newData.child('avatar').val().length <= 12 && newData.child('color').isString() && newData.child('color').val().length <= 24"
+        }
+      },
+      "votes": {
+        "$dateKey": {
+          "$uid": {
+            ".validate": "newData.isString() && (newData.val() === 'yes' || newData.val() === 'maybe')"
+          }
+        }
+      },
+      "decos": {
+        "$decoId": {
+          ".validate": "newData.hasChildren(['id', 'type', 'x', 'y']) && newData.child('id').isString() && (newData.child('type').val() === 'sticker' || newData.child('type').val() === 'text') && newData.child('x').isNumber() && newData.child('y').isNumber() && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 80)) && (!newData.child('author').exists() || (newData.child('author').isString() && newData.child('author').val().length <= 24))"
+        }
+      }
+    }
+  }
+}
