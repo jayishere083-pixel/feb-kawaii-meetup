@@ -787,6 +787,11 @@ body {
 .legend-yes { background: #ffd4e7; color: #c42466; }
 .legend-maybe { background: #fff2b8; color: #9c6200; }
 .legend-none { background: #f3eaf0; color: #876174; }
+.legend-cny {
+  background: linear-gradient(135deg, #ffdfe4, #fff0c2);
+  color: #c92647;
+  border: 1.5px solid #ff91a9;
+}
 
 .calendar-quick-btns {
   display: flex;
@@ -872,6 +877,19 @@ body {
   border-color: #cce8ff;
 }
 
+/* 🧧 過年春節（小年夜、除夕～初五）超可愛喜氣草莓紅金標示 */
+.cal-day.is-cny {
+  background: linear-gradient(180deg, #fff5f7 0%, #ffe8ec 100%);
+  border-color: #ff94ac;
+  box-shadow: 0 5px 0 #ffc2d0;
+}
+
+.cal-day.is-cny-major {
+  background: linear-gradient(180deg, #fff6e6 0%, #ffe0e6 100%);
+  border-color: #ff6b8b;
+  box-shadow: 0 5px 0 #ff9fb6;
+}
+
 /* 使用者自己選了「可以！」 */
 .cal-day.my-yes {
   background: linear-gradient(180deg, #ffe2f0 0%, #ffc7e0 100%);
@@ -923,6 +941,12 @@ body {
   margin-right: 18px;
 }
 
+.day-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
 .day-holiday-tag {
   display: inline-block;
   font-size: 0.68rem;
@@ -932,6 +956,35 @@ body {
   padding: 1px 6px;
   border-radius: 999px;
   align-self: flex-start;
+}
+
+.day-cny-tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 900;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1.5px solid #ffd57a;
+  background: linear-gradient(135deg, #ff708e, #ff4d73);
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(150, 20, 45, 0.3);
+  box-shadow: 0 2px 4px rgba(255, 80, 115, 0.25);
+  align-self: flex-start;
+}
+
+.day-cny-tag.cny-eve,
+.day-cny-tag.cny-day1 {
+  background: linear-gradient(135deg, #ff4f76, #e62958);
+  border-color: #ffe27a;
+  box-shadow: 0 2px 6px rgba(230, 41, 88, 0.35);
+}
+
+.day-cny-tag.cny-eve-pre {
+  background: #ffe3e9;
+  color: #c92c54;
+  border-color: #ff9db3;
+  text-shadow: none;
+  box-shadow: none;
 }
 
 .day-voters {

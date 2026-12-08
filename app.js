@@ -16,6 +16,47 @@
     28: '🌸 紀念日',
   };
 
+  // 🧧 台灣官方農曆過年日期表（依行政院人事行政總處／中央氣象署，標示小年夜、除夕到初五）
+  // 儲存各年「大年初一」的西元日期 [month(1-based), day]
+  const LUNAR_NEW_YEAR_DAY1 = {
+    2025: [1, 29],
+    2026: [2, 17],
+    2027: [2, 6],
+    2028: [1, 26],
+    2029: [2, 13],
+    2030: [2, 3],
+    2031: [1, 23],
+    2032: [2, 11],
+    2033: [1, 31],
+    2034: [2, 19],
+    2035: [2, 8],
+  };
+
+  const CNY_OFFSETS = [
+    { offset: -2, label: '🏮 小年夜', kind: 'eve-pre' },
+    { offset: -1, label: '🧧 除夕', kind: 'eve' },
+    { offset: 0, label: '🎆 初一', kind: 'day1' },
+    { offset: 1, label: '🧧 初二', kind: 'cny' },
+    { offset: 2, label: '🏮 初三', kind: 'cny' },
+    { offset: 3, label: '🍊 初四', kind: 'cny' },
+    { offset: 4, label: '🧧 初五', kind: 'cny' },
+  ];
+
+  // 取得指定年份 2 月份的過年標示對照表 { [febDay]: { label, kind } }
+  function getFebCnyMap(year) {
+    const map = {};
+    const d1 = LUNAR_NEW_YEAR_DAY1[year];
+    if (!d1) return map;
+    const base = new Date(year, d1[0] - 1, d1[1]);
+    CNY_OFFSETS.forEach(({ offset, label, kind }) => {
+      const dt = new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset);
+      if (dt.getFullYear() === year && dt.getMonth() === 1) {
+        map[dt.getDate()] = { label, kind };
+      }
+    });
+    return map;
+  }
+
   // === 核心狀態 ===
   const defaultYear = (window.KAWAII_CONFIG && window.KAWAII_CONFIG.defaultYear) || 2027;
   let state = {
@@ -406,6 +447,7 @@
 
     const firstWeekday = new Date(state.year, 1, 1).getDay(); // 0=日..6=六
     const daysCount = getDaysInFeb(state.year);
+    const cnyMap = getFebCnyMap(state.year);
 
     const ranking = computeRanking();
     const topScore = ranking.length > 0 ? ranking[0].score : 0;
@@ -425,6 +467,7 @@
       const weekday = new Date(state.year, 1, day).getDay();
       const votersMap = state.votes[key] || {};
       const myStatus = currentUser ? votersMap[currentUser] : null;
+      const cnyInfo = cnyMap[day] || null;
 
       // 算此日分數確認是否為人氣王
       let yesN = 0;
@@ -441,6 +484,12 @@
       cell.className = 'cal-day';
       if (weekday === 0) cell.classList.add('is-sun');
       if (weekday === 6) cell.classList.add('is-sat');
+      if (cnyInfo) {
+        cell.classList.add('is-cny');
+        if (cnyInfo.kind === 'eve' || cnyInfo.kind === 'day1') {
+          cell.classList.add('is-cny-major');
+        }
+      }
       if (myStatus === 'yes') cell.classList.add('my-yes');
       if (myStatus === 'maybe') cell.classList.add('my-maybe');
       if (isTop) cell.classList.add('is-top-date');
@@ -449,9 +498,14 @@
       }
 
       const myIcon = myStatus === 'yes' ? '💖' : myStatus === 'maybe' ? '💭' : '';
-      const holiday = FEB_SPECIAL_DAYS[day]
-        ? `<span class="day-holiday-tag">${FEB_SPECIAL_DAYS[day]}</span>`
-        : '';
+      const tagParts = [];
+      if (cnyInfo) {
+        tagParts.push(`<span class="day-cny-tag cny-${cnyInfo.kind}">${cnyInfo.label}</span>`);
+      }
+      if (FEB_SPECIAL_DAYS[day]) {
+        tagParts.push(`<span class="day-holiday-tag">${FEB_SPECIAL_DAYS[day]}</span>`);
+      }
+      const tagsHtml = tagParts.length ? `<div class="day-tags">${tagParts.join('')}</div>` : '';
 
       // 產生每個投票人的「XX醬」小膠囊
       const voterEntries = Object.entries(votersMap);
@@ -469,7 +523,7 @@
           <span class="day-num">${day}</span>
           <span class="my-state-icon">${myIcon}</span>
         </div>
-        ${holiday}
+        ${tagsHtml}
         <div class="day-voters">${votersHtml}</div>
       `;
 
@@ -527,10 +581,14 @@
       return;
     }
 
+    const cnyMap = getFebCnyMap(state.year);
     const topScore = ranking[0].score;
     const winners = ranking.filter((r) => r.score === topScore);
     const winnerText = winners
-      .map((w) => `2/${w.day}(${getWeekdayLabel(state.year, w.day)})`)
+      .map((w) => {
+        const cny = cnyMap[w.day] ? ` ${cnyMap[w.day].label}` : '';
+        return `2/${w.day}(${getWeekdayLabel(state.year, w.day)}${cny})`;
+      })
       .join('、');
 
     banner.innerHTML = `🎉 目前呼聲最高：<strong>${escapeHtml(winnerText)}</strong>！<br/>共有 <strong>${winners[0].yesList.length} 位確定可以</strong>${winners[0].maybeList.length ? `＋${winners[0].maybeList.length} 位可能可以` : ''} 💖`;
@@ -540,6 +598,9 @@
       const row = document.createElement('div');
       row.className = `rank-item${idx === 0 ? ' rank-first' : ''}`;
       const medal = idx === 0 ? '👑' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : '🌸';
+      const cnyTag = cnyMap[item.day]
+        ? ` <span class="day-cny-tag cny-${cnyMap[item.day].kind}">${cnyMap[item.day].label}</span>`
+        : '';
 
       const pillsHtml = [
         ...item.yesList.map((chan) => {
@@ -554,7 +615,7 @@
 
       row.innerHTML = `
         <div class="rank-left">
-          <div class="rank-date-title">${medal} ${state.year}/2/${item.day} (週${getWeekdayLabel(state.year, item.day)})</div>
+          <div class="rank-date-title">${medal} ${state.year}/2/${item.day} (週${getWeekdayLabel(state.year, item.day)})${cnyTag}</div>
           <div class="rank-names">${pillsHtml}</div>
         </div>
         <span class="rank-score-badge">${item.yesList.length} 可以${item.maybeList.length ? ` · ${item.maybeList.length} 可能` : ''}</span>
